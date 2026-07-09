@@ -16,7 +16,7 @@
 
 ---
 
-### 🌐 Live Demo
+### 🌐 Live Deployed Website
 https://codebase-organizer-3.emergent.host/
 
 ### 🎥 Demo Video
