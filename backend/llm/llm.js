@@ -1,25 +1,23 @@
-// Emergent Universal LLM proxy (OpenAI-compatible)
-// Endpoint: https://integrations.emergentagent.com/llm/chat/completions
-// Model naming (litellm-style): 'gemini/gemini-2.5-pro', 'gpt-4o-mini', 'anthropic/claude-sonnet-4-5'
+// Groq LLM proxy (OpenAI-compatible)
+// Endpoint: https://api.groq.com/openai/v1/chat/completions
+// Docs: https://console.groq.com/docs/models
 
-const EMERGENT_ENDPOINT =
-  "https://integrations.emergentagent.com/llm/chat/completions";
+const GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
 
 export async function llmChat({
-  model = "gpt-4o-mini",
+  model = "llama-3.3-70b-versatile",
   messages,
   response_format,
   temperature = 0.3,
   max_tokens = 1500,
 }) {
-  const key = process.env.EMERGENT_LLM_KEY;
+  const key = process.env.GROQ_API_KEY;
 
   if (!key) {
-    throw new Error("EMERGENT_LLM_KEY is missing");
+    throw new Error("GROQ_API_KEY is missing in .env.local");
   }
 
   const controller = new AbortController();
-
   const timeout = setTimeout(() => controller.abort(), 60000);
 
   try {
@@ -30,11 +28,12 @@ export async function llmChat({
       max_tokens,
     };
 
+    // Groq supports JSON mode on most current models
     if (response_format) {
       body.response_format = response_format;
     }
 
-    const response = await fetch(EMERGENT_ENDPOINT, {
+    const response = await fetch(GROQ_ENDPOINT, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${key}`,
@@ -48,48 +47,49 @@ export async function llmChat({
 
     if (!response.ok) {
       const txt = await response.text();
-
-      console.error("Emergent API Error:");
+      console.error("Groq API Error:");
       console.error(txt);
-
-      throw new Error(
-        `Emergent API ${response.status}: ${txt}`
-      );
+      throw new Error(`Groq API ${response.status}: ${txt}`);
     }
 
     const json = await response.json();
-
     return json.choices?.[0]?.message?.content ?? "";
   } catch (err) {
     clearTimeout(timeout);
-
     console.error("LLM REQUEST FAILED");
     console.error(err);
-
     throw err;
   }
 }
 
-export async function llmJSON({ system, user, image_base64, model = 'gpt-4o-mini' }) {
+export async function llmJSON({ system, user, image_base64, model = "llama-3.3-70b-versatile" }) {
+  // NOTE: Groq's text models (llama-3.3-70b-versatile, llama-3.1-8b-instant) do NOT
+  // support images. If image_base64 is passed, we drop it and note that in the prompt
+  // so the LLM doesn't hallucinate image findings. See "Image support" note below.
   const userContent = image_base64
-    ? [
-        { type: 'text', text: user },
-        { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${image_base64}` } },
-      ]
-    : user
+    ? `${user}\n\n(Note: an image was attached by the citizen, but this model cannot view images. Set "image_findings" to "image not analysed".)`
+    : user;
 
   const messages = [
-    { role: 'system', content: system },
-    { role: 'user', content: userContent },
-  ]
-  const raw = await llmChat({ model, messages, response_format: { type: 'json_object' }, temperature: 0.2, max_tokens: 2000 })
+    { role: "system", content: system },
+    { role: "user", content: userContent },
+  ];
+
+  const raw = await llmChat({
+    model,
+    messages,
+    response_format: { type: "json_object" },
+    temperature: 0.2,
+    max_tokens: 2000,
+  });
+
   try {
-    const jsonStart = raw.indexOf('{')
-    const jsonEnd = raw.lastIndexOf('}')
-    const jsonStr = jsonStart >= 0 && jsonEnd > jsonStart ? raw.slice(jsonStart, jsonEnd + 1) : raw
-    return JSON.parse(jsonStr)
+    const jsonStart = raw.indexOf("{");
+    const jsonEnd = raw.lastIndexOf("}");
+    const jsonStr = jsonStart >= 0 && jsonEnd > jsonStart ? raw.slice(jsonStart, jsonEnd + 1) : raw;
+    return JSON.parse(jsonStr);
   } catch (e) {
-    return { _raw: raw, _error: 'json_parse_failed' }
+    return { _raw: raw, _error: "json_parse_failed" };
   }
 }
 
@@ -110,4 +110,4 @@ export const ANALYSIS_SYSTEM_PROMPT = `You are JanVikas AI — an expert Indian 
   "image_findings": string (what the image shows, or "no image"),
   "explanation": string (2-3 sentence explanation of the analysis - explainable AI)
 }
-Return ONLY the JSON. No prose.`
+Return ONLY the JSON. No prose.`;

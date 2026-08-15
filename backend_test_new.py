@@ -3,7 +3,7 @@
 Test suite for 11 NEW JanVikas AI backend endpoints.
 Does NOT test the 10 pre-existing endpoints (already passed 10/10).
 """
-import requests
+import requestsa
 import json
 import sys
 
