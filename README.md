@@ -17,13 +17,11 @@
 ---
 
 ### 🌐 Live Deployed Website
-https://codebase-organizer-3.emergent.host/
+https://jan-vikas-zeta.vercel.app/
 
 ### 🎥 Demo Video
 https://drive.google.com/file/d/1wFxTXfN0MJtFh4wDmCHjMc71Z2NYe223/view?usp=sharing
 
-### 📑 Presentation
-https://drive.google.com/file/d/1GXyrE-yGAU6P4ac2mmzO-HOJrmPysDQp/view?usp=sharing
 
 </div>
 
